@@ -1,0 +1,54 @@
+name: Sysmon 3 - LOLBin Outbound Network Connection (Never Alerts)
+id: c9a63824-1fab-4e46-8afb-e126fc8ecfc1
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Blind-spot hunt from the Dec 22 estate review: Sysmon Event ID 3 (network
+  connection) is collected but no Wazuh rule raises it, so LOLBin egress is
+  invisible to alert-driven work. Finds outbound connections opened by
+  PowerShell, certutil, mshta, rundll32, regsvr32 or wscript. EXPECTED HIT:
+  one row per LOLBin network connection. TRIAGE: filter RFC1918 destinations
+  in review (internal tooling); any public-IP destination for mshta/certutil
+  is a case, PowerShell to a public IP needs a named admin explanation.
+data_source:
+  - Windows Sysmon - Event ID 3 (Network Connection)
+how_to_implement: >
+  Requires Sysmon Event ID 3 forwarding (estate Sysmon config). This hunt
+  exists precisely because no alert covers this event class - run it on a
+  schedule (daily) rather than waiting for a rule.
+known_false_positives: >
+  PowerShell remoting/update checks and admin scripts connect outbound.
+  Destination and initiating user separate admin work from a lure-driven
+  chain; check DestinationHostname against the intel lookup before paging.
+response:
+  risk_score: 70
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1071.001
+    - T1105
+  custom_tags:
+    - sysmon3
+    - blind-spot
+    - egress
+    - lolbin
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"3" AND (data_win_eventdata_originalFileName:"PowerShell.EXE" OR data_win_eventdata_originalFileName:"CertUtil.EXE" OR data_win_eventdata_originalFileName:"Mshta.EXE" OR data_win_eventdata_originalFileName:"Rundll32.EXE" OR data_win_eventdata_originalFileName:"Regsvr32.EXE" OR data_win_eventdata_originalFileName:"Wscript.EXE")
+aggregation:
+  enabled: true
+  function: distinct_count
+  field: data_win_eventdata_destinationIp
+  group_by:
+    - agent_name
+    - data_win_eventdata_image
+  window: 1d
+  execute_every: 1h
+  threshold: 3
+  condition: ">"

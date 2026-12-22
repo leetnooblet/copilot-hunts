@@ -1,0 +1,41 @@
+name: Crypto Miner - Pool and Stratum Indicators
+id: aeaf8aab-42ce-46d3-bd4a-634e2ac2f570
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Playbook 6's highest-fidelity signal: mining-pool DNS
+  (Sysmon 22) or stratum protocol strings in a command line. Pool domains
+  are stable, published and almost never business-legitimate. EXPECTED HIT:
+  a DNS query for a known pool or a process launched with a stratum+tcp
+  endpoint. TRIAGE: PB6 - suspend, do not delete; the miner config (wallet
+  + pool) is the durable indicator, and the entry point matters more than
+  the miner.
+data_source:
+  - Windows Sysmon - Event ID 22 (DNS Query)
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon 22 requires DNS query logging in the estate Sysmon config;
+  the stratum command-line clause works from Sysmon 1 alone.
+known_false_positives: >
+  Effectively none on client endpoints - no client mines legitimately.
+  A hit on Giovanni's own lab VMs is a range note, not a case.
+response:
+  risk_score: 80
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1496
+  custom_tags:
+    - miner
+    - pb6
+    - stratum
+    - dns
+  product:
+    - windows
+  security_domain: network
+graylog:
+  query: >-
+    (data_win_system_eventID:"22" AND (data_win_eventdata_queryName:"pool" OR data_win_eventdata_queryName:"stratum" OR data_win_eventdata_queryName:"xmrig" OR data_win_eventdata_queryName:"nanopool" OR data_win_eventdata_queryName:"minexmr")) OR (data_win_system_eventID:"1" AND message:"stratum")
