@@ -1,0 +1,43 @@
+name: PowerShell Spawned by Office, Browser or Script Host
+id: 559b703c-f101-490c-a3c1-17e00e539893
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Child-PowerShell visibility hunt: PowerShell whose parent is Word, Excel,
+  Outlook, a browser, mshta, wscript/cscript or explorer is the shape of
+  macro, lure and ClickFix execution - the parent is the detection, not the
+  child. EXPECTED HIT: powershell.exe process creation with a document,
+  browser or script-host parent. TRIAGE: the parent document/process and the
+  full command line decide; this pairs with PB3 (ClickFix/loader) when the
+  parent chain starts at explorer/Run.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1 with ParentImage captured (estate Sysmon default).
+  Scope to one customer/agent in the Searches UI when a single tenant is
+  noisy.
+known_false_positives: >
+  A few line-of-business apps shell out to PowerShell from Office add-ins.
+  A hit with a signed, known add-in parent and a readable (non-encoded)
+  command line is a tuning note, not a case.
+response:
+  risk_score: 80
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1059.001
+    - T1204.002
+  custom_tags:
+    - powershell
+    - child-process
+    - blind-spot
+    - parent-chain
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND data_win_eventdata_originalFileName:"PowerShell.EXE" AND (data_win_eventdata_parentImage:"WINWORD.EXE" OR data_win_eventdata_parentImage:"EXCEL.EXE" OR data_win_eventdata_parentImage:"OUTLOOK.EXE" OR data_win_eventdata_parentImage:"Mshta.EXE" OR data_win_eventdata_parentImage:"Wscript.EXE" OR data_win_eventdata_parentImage:"Cscript.EXE" OR data_win_eventdata_parentImage:"chrome.exe" OR data_win_eventdata_parentImage:"msedge.exe")

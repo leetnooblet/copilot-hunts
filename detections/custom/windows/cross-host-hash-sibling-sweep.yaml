@@ -1,0 +1,56 @@
+name: Sibling Sweep - Same LOLBin Hash on Multiple Hosts
+id: 963904d9-4fd7-4a9b-b730-fbc1bda9a242
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  The clone-detective SIBLINGS stage encoded as a standing hunt: the
+  detective asks 'same indicator, other hosts?' per case; this search asks
+  it continuously. Aggregates Sysmon 1 LOLBin executions by file hash and
+  fires when one hash appears on 2+ hosts - the campaign shape (one lure,
+  many endpoints) that per-host alerts structurally miss. EXPECTED HIT: a
+  hash + host list. TRIAGE: this is the PIVOT output, not a verdict - open
+  one situation for the host set (detective correlation rule: >=2 cases,
+  >=2 distinct signals) instead of one case per host.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Uses the Sysmon hashes field; field name is hashes in Sysmon 1
+  event data. The backtest L4 field-existence check will confirm the exact
+  field name in each tenant stream before provisioning - adjust there if
+  the estate pipeline renames it.
+known_false_positives: >
+  Fleet-wide admin tooling runs the same signed LOLBin everywhere -
+  but stock Windows LOLBins share Microsoft's hash legitimately. Treat a
+  hit as a sweep result: malicious only when the hash is unsigned,
+  user-path, or paired with hunts 1/2/8 on any one host.
+response:
+  risk_score: 70
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1105
+    - T1059
+  custom_tags:
+    - siblings
+    - clone-detective
+    - campaign
+    - cross-host
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND (data_win_eventdata_originalFileName:"PowerShell.EXE" OR data_win_eventdata_originalFileName:"CertUtil.EXE" OR data_win_eventdata_originalFileName:"Mshta.EXE" OR data_win_eventdata_originalFileName:"Rundll32.EXE")
+aggregation:
+  enabled: true
+  function: distinct_count
+  field: agent_name
+  group_by:
+    - data_win_eventdata_hashes
+  window: 1d
+  execute_every: 1h
+  threshold: 2
+  condition: ">="

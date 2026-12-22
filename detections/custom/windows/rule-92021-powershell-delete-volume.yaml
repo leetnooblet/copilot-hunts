@@ -1,0 +1,53 @@
+name: Rule 92021 Volume Anomaly - PowerShell File Deletes per Host
+id: 8b1d8293-ea79-4a23-a5a7-a56d1046b4de
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Volume hunt for the estate's known open flag: Wazuh rule 92021 (Sysmon
+  PowerShell deleted files/dirs, level 3) fired 3,480 times on Dec 21, 2026 -
+  real behavior class, flagged not suppressed (wave1-1.5 noise gate). This
+  hunt does not re-alert per event; it fires only when ONE host's daily count
+  is anomalous. EXPECTED HIT: a host whose delete volume says a loop, a
+  cleanup script or a wiper precursor is running. TRIAGE: sample the host's
+  92021 paths first - a looping process or the hardening-audit chain is
+  benign; deletes spreading across user documents are PB1 territory.
+data_source:
+  - Wazuh Alerts - Rule 92021 (Sysmon PowerShell file delete)
+how_to_implement: >
+  Needs rule_id and agent_name present in the Graylog stream (estate
+  pipeline stamps both). Threshold is a starting point: set it from the
+  backtest's threshold-sensitivity row per tenant, not by guess.
+known_false_positives: >
+  Build/cleanup automation and the estate's own hardening-audit chain
+  delete files in bursts from PowerShell. Per-host grouping keeps one noisy
+  range box from hiding a quiet client host crossing the line.
+response:
+  risk_score: 55
+  severity: medium
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1070.004
+    - T1485
+  custom_tags:
+    - 92021
+    - volume-anomaly
+    - noise-gate
+    - blind-spot
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    rule_id:"92021"
+aggregation:
+  enabled: true
+  function: count
+  group_by:
+    - agent_name
+  window: 1d
+  execute_every: 1h
+  threshold: 500
+  condition: ">"

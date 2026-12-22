@@ -1,0 +1,42 @@
+name: Execution Proof - Binary Run From User-Writable Path
+id: c70d991f-b6a4-4744-8757-143d0dc651aa
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Taylor's standard proof move is Prefetch: show the binary actually ran, not
+  just that it exists. This is the searchable half of that proof - Sysmon 1
+  process creation for an executable launched from Downloads, AppData, Temp or
+  ProgramData. EXPECTED HIT: a process whose Image lives in a user-writable
+  path. TRIAGE: pair every hit with a Velociraptor Prefetch collection on the
+  host (the Prefetch-proves-execution step now in the PB templates) to confirm
+  execution count and first/last run before calling it an incident.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1. Prefetch confirmation is a Velociraptor step
+  (Windows.Forensics.Prefetch / Amcache) run from the case - it is deliberately
+  not faked as a Graylog field.
+known_false_positives: >
+  Updaters (Chrome, Teams, Slack) legitimately execute from AppData. The
+  signal is an UNKNOWN binary name/hash in these paths, or a known LOLBin
+  copied there. Check the hash against the sibling sweep (hunt 15).
+response:
+  risk_score: 65
+  severity: medium
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1204.002
+    - T1036
+  custom_tags:
+    - execution-proof
+    - prefetch-followup
+    - user-writable-path
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND (data_win_eventdata_image:"Downloads" OR data_win_eventdata_image:"AppData" OR data_win_eventdata_image:"Temp" OR data_win_eventdata_image:"ProgramData") AND NOT data_win_eventdata_originalFileName:"OneDrive.EXE"

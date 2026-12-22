@@ -1,0 +1,42 @@
+name: Scheduled Task Persistence - Task Created Outside Installers
+id: 0c9e97b4-3d13-4dad-adea-d0302f315025
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Taylor's Jan 2026 SOC capsule (suspicious scheduled tasks)
+  and the persistence leg of PB3/PB5: Security 4698 task creation or
+  schtasks /create on the command line. EXPECTED HIT: a new task definition
+  or creation command. TRIAGE: read the task's action first - a task running
+  a user-path binary or an encoded command is persistence; export the task
+  XML into the case before removing it (capsule workflow: identify ->
+  investigate -> remove).
+data_source:
+  - Windows Security - Event ID 4698 (Scheduled Task Created)
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  4698 requires the estate's Security audit policy for task creation;
+  the schtasks clause works from Sysmon 1 alone, so the hunt still returns
+  signal where 4698 is off.
+known_false_positives: >
+  Installers and updaters create tasks constantly. The FP filter is the
+  task ACTION: vendor binaries in Program Files are normal; user-writable
+  paths, scripts and encoded commands are the hunt's real output.
+response:
+  risk_score: 70
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1053.005
+  custom_tags:
+    - scheduled-task
+    - persistence
+    - walton-capsule
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    (data_win_system_eventID:"4698") OR (data_win_system_eventID:"1" AND data_win_eventdata_originalFileName:"Schtasks.EXE" AND message:"create")

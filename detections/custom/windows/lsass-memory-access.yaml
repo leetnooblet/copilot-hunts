@@ -1,0 +1,41 @@
+name: LSASS Memory Access by Non-System Process (Sysmon 10)
+id: 263e4f61-bef6-40ef-9433-02ebe7c092ec
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Playbook 4's lead trigger: Sysmon Event ID 10
+  (ProcessAccess) against lsass.exe - the Mimikatz/stealer move. EXPECTED
+  HIT: a source process opening LSASS with a suspicious GrantedAccess mask.
+  TRIAGE: PB4 - assume the identities on that host are exposed; session
+  revocation and resets outrank host forensics. Note the source image name
+  and access mask in the case before isolating.
+data_source:
+  - Windows Sysmon - Event ID 10 (ProcessAccess)
+how_to_implement: >
+  Requires Sysmon Event ID 10 in the estate Sysmon config; if the
+  backtest L4 check reports the event class absent, that is a collection
+  gap to fix in the Sysmon config, not a clean result.
+known_false_positives: >
+  Some AV/EDR and backup agents legitimately open LSASS. The FP shape is
+  a known security product's signed binary with a stable access mask -
+  record it per tenant; an unsigned or user-path source is never an FP.
+response:
+  risk_score: 90
+  severity: critical
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1003.001
+  custom_tags:
+    - lsass
+    - pb4
+    - credential-theft
+    - sysmon10
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"10" AND data_win_eventdata_targetImage:"lsass.exe" AND NOT data_win_eventdata_sourceImage:"MsMpEng.exe"

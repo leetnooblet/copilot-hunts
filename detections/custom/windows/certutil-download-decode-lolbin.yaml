@@ -1,0 +1,44 @@
+name: Certutil Download or Decode (Attack-Chain Stage 1)
+id: 6524b467-fe94-414e-8cfa-c915edcf6f4e
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Hunts the first link of the chain Taylor works end-to-end in the Aug 2026
+  investigation video (CoPilot alert timeline: certutil -> PowerShell ->
+  payload): certutil used to pull a remote file (-urlcache) or decode one
+  (-decode). EXPECTED HIT: certutil.exe process creation with a download/decode
+  switch. TRIAGE: treat any hit as stage 1 of a chain - pivot (clone-detective
+  PIVOT step) to child processes and files written by this host in the next
+  30 minutes before closing.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1 with CommandLine. Follow a hit with the clone-detective
+  Scope -> Pivot -> Siblings flow and a Velociraptor Prefetch pull to prove
+  what actually executed next.
+known_false_positives: >
+  Rare on this estate: certutil is occasionally used by admins to inspect
+  certificates (no -urlcache/-decode switch). The switch is the signal; a hit
+  without one should not occur from this query.
+response:
+  risk_score: 80
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1105
+    - T1027
+    - T1059.001
+  custom_tags:
+    - certutil
+    - lolbin
+    - ingress-tool-transfer
+    - chain-stage-1
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND data_win_eventdata_originalFileName:"CertUtil.EXE" AND (message:"urlcache" OR message:"decode")

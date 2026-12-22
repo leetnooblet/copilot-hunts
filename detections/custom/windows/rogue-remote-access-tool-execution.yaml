@@ -1,0 +1,42 @@
+name: Rogue Remote-Access Tool Execution
+id: 36debc00-fb6d-4532-aa78-23871ab49542
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Playbook 5: AnyDesk, TeamViewer, RustDesk, ScreenConnect
+  or Splashtop executing on an endpoint. EXPECTED HIT: process creation for
+  a remote-access binary - on this estate the only approved remote tool is
+  Tendril, so every hit needs an owner. TRIAGE: PB5 - collect the tool's own
+  logs (incoming connection IDs are gold) BEFORE any uninstall; a binary
+  running from Downloads/AppData/Temp instead of Program Files is the
+  scam/attacker shape.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1. Keep the approved-software exception list per
+  tenant in the case notes; do not bake client names into the shared
+  query.
+known_false_positives: >
+  A client's own vendor support session is the common FP - which is why
+  the playbook asks the client before concluding. Portable (non-installed)
+  runs are never an FP.
+response:
+  risk_score: 75
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1219
+  custom_tags:
+    - remote-access
+    - pb5
+    - anydesk
+    - shadow-it
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND (data_win_eventdata_originalFileName:"AnyDesk.EXE" OR data_win_eventdata_originalFileName:"TeamViewer.EXE" OR data_win_eventdata_originalFileName:"RustDesk.EXE" OR data_win_eventdata_originalFileName:"ScreenConnect.WindowsClient.EXE" OR data_win_eventdata_originalFileName:"Splashtop.EXE")

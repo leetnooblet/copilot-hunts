@@ -1,0 +1,46 @@
+name: Event 4688 With Command Line - Audit Policy Drift
+id: 3e8b5c2d-0a27-442d-ae01-221d163b8a5b
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Correlation-baseline hunt: on this estate Security 4688 command-line
+  inclusion is OFF and 4688 itself was suppressed at the agent for
+  Windows_SVETTE on Dec 22 (Sysmon 1 carries strictly better data), so ANY
+  4688 event arriving WITH a CommandLine field means audit policy or agent
+  config drifted - a GPO change, a new agent group, or tampering with the
+  collection baseline every 4688/Sysmon-1 correlation assumption rests on.
+  EXPECTED HIT: should be zero. TRIAGE: any hit is a config-integrity
+  finding - identify what changed before trusting process-creation coverage
+  on that host.
+data_source:
+  - Windows Security - Event ID 4688 (Process Creation)
+how_to_implement: >
+  Field-existence style hunt: uses the Graylog _exists_ equivalent via a
+  scoped wildcard on the command-line field. If the backtest L4 check says
+  the field never exists in the tenant stream, that itself confirms the
+  baseline - keep the hunt, it is a tripwire.
+known_false_positives: >
+  A deliberate GPO change to enable 4688 command-line auditing (a valid
+  hardening choice) will fire this once, estate-wide. That is the hunt
+  working: record the change, then retire or re-scope the hunt.
+response:
+  risk_score: 60
+  severity: medium
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1562.002
+    - T1070
+  custom_tags:
+    - 4688
+    - correlation
+    - config-drift
+    - blind-spot
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"4688" AND data_win_eventdata_commandLine:*

@@ -1,0 +1,44 @@
+name: ClickFix Shape - Shell or Mshta Pulling a Remote Payload
+id: fc830f89-865f-4c42-a299-3860d6063811
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Playbook 3 (ClickFix / malware loader, Wazuh rules
+  220100-220111): a user-pasted command shape - PowerShell or mshta reaching
+  for an http(s) payload, or PowerShell with iex/DownloadString in the
+  command line. EXPECTED HIT: process creation matching the lure pattern
+  whether or not a 220xxx rule fired (rules miss variants; the shape is
+  durable). TRIAGE: PB3 - kill the chain, collect the exact command line and
+  browser history around the lure, sweep the payload indicator across all
+  tenants (hunt 15).
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1 with CommandLine in the analyzed message field.
+  Complements, never replaces, the 220100-220111 rule family.
+known_false_positives: >
+  Admins do run Invoke-Expression against internal URLs. Internal
+  hostnames in the command line plus a named admin user is the FP shape;
+  public URLs are not.
+response:
+  risk_score: 85
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1059.001
+    - T1059.005
+    - T1204.002
+  custom_tags:
+    - clickfix
+    - pb3
+    - loader
+    - lure
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND (message:"DownloadString" OR message:"Invoke-Expression" OR (data_win_eventdata_originalFileName:"Mshta.EXE" AND message:"http"))

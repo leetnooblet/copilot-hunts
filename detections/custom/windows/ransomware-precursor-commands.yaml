@@ -1,0 +1,42 @@
+name: Ransomware Precursors - Shadow Copy and Recovery Tampering
+id: 4ede4f4f-eb1d-4654-92ff-b9117b8031d1
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Playbook 1 triggers: vssadmin/wbadmin/wmic shadow-copy
+  deletion or bcdedit recovery tampering on an endpoint. EXPECTED HIT: a
+  single event is enough - these commands have almost no benign endpoint
+  use. TRIAGE: PB1 immediately - isolate first, investigate second; check
+  the same host for mass-rename FIM bursts and backup-service stops in the
+  surrounding hour.
+data_source:
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  Sysmon Event ID 1 with CommandLine. Provision as an alert after a
+  7-day backtest shows the estate baseline (expected: near zero).
+known_false_positives: >
+  Backup products occasionally call vssadmin to LIST shadows - this
+  query requires delete/resize verbs, so a list operation does not match.
+  A hit from the backup service account during a maintenance window is the
+  only expected FP; verify the window, do not allowlist the command.
+response:
+  risk_score: 95
+  severity: critical
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1490
+    - T1027
+  custom_tags:
+    - ransomware
+    - pb1
+    - shadow-copy
+    - precursor
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    data_win_system_eventID:"1" AND (message:"vssadmin delete shadows" OR message:"wbadmin delete catalog" OR message:"shadowcopy delete" OR message:"recoveryenabled no" OR message:"vssadmin resize shadowstorage")

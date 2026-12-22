@@ -1,0 +1,45 @@
+name: Rogue Local Admin - Account Created or Added to Administrators
+id: aa727fcf-c9f0-4fed-92d0-baa7e3048186
+version: 1
+schema_version: "1.0"
+date: "2026-12-22"
+author: Svette Consulting (Phantom, Front 8 hunt pack)
+description: >
+  Search form of Taylor's Jan 2026 capsule (rogue local admin accounts):
+  Security 4720 (account created) / 4732 (member added to a security-enabled
+  local group) or the net.exe command-line equivalent. EXPECTED HIT: an
+  account lifecycle event an admin did not schedule. TRIAGE: capsule
+  workflow - inspect the creating command line, enumerate current local
+  admins, then remove/disable; UBA watches the same behavior from the
+  analytics side (admin-group adds, create-and-delete within a day), so
+  cross-check the UBA entity score when it is deployed.
+data_source:
+  - Windows Security - Event ID 4720 (User Account Created)
+  - Windows Security - Event ID 4732 (Member Added to Local Group)
+  - Windows Sysmon - Event ID 1 (Process Creation)
+how_to_implement: >
+  4720/4732 need the estate Security audit policy (account management);
+  the net.exe clause covers hosts where only Sysmon 1 is collected.
+known_false_positives: >
+  Onboarding and Giovanni's own admin work create accounts. A hit
+  during a documented onboarding with Giovanni as the actor is expected;
+  the same event at 2am from a service account is not.
+response:
+  risk_score: 85
+  severity: high
+tags:
+  asset_type: endpoint
+  mitre_attack_id:
+    - T1136.001
+    - T1078
+  custom_tags:
+    - local-admin
+    - persistence
+    - walton-capsule
+    - privilege-escalation
+  product:
+    - windows
+  security_domain: endpoint
+graylog:
+  query: >-
+    (data_win_system_eventID:"4720" OR data_win_system_eventID:"4732") OR (data_win_system_eventID:"1" AND data_win_eventdata_originalFileName:"Net.EXE" AND message:"localgroup administrators")
